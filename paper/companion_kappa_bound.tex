@@ -1,0 +1,206 @@
+\section{Inverse-Norm Bounds for Balanced Companion Realizations}
+\label{sec:companion-kappa-bound}
+
+This section accompanies the Lean~4 formalization in
+\texttt{LeanProofs/CompanionKappaBound.lean}. It establishes a rigorous,
+dimension-independent upper bound on the inverse norm of the balanced
+companion-matrix feedback operator arising in state-space rational
+transformations of a block-encoded operator.
+
+\subsection{Setup and Definitions}
+
+\begin{definition}[Balanced Companion Feedback Operator]
+\label{def:companion-operator}
+Let $\mathcal{H}$ be a complex Hilbert space, let $X \in \mathcal{B}(\mathcal{H})$
+be a bounded linear operator with subnormalization $\alpha > 0$, and let
+$\tilde{X} := \alpha^{-1} X$ satisfy $\|\tilde{X}\| \le 1$.
+Fix a degree $m \ge 1$, a nonzero constant term $q_0 \in \mathbb{C} \setminus \{0\}$,
+and denominator coefficients $q_1, \dots, q_m \in \mathbb{C}$. Define the
+normalized coefficients $\tilde{q}_k := q_k / q_0$ ($1 \le k \le m$) and the
+normalized denominator operator
+\begin{equation}
+  \tilde{q}(X) := I_{\mathcal{H}} + \sum_{k=1}^{m} \tilde{q}_k \alpha^k \tilde{X}^k
+  = q_0^{-1} q(X) \in \mathcal{B}(\mathcal{H}).
+\end{equation}
+Given a balancing parameter $\gamma > 0$, define the scaled companion coefficients
+$a_k := \tilde{q}_k \alpha^k \gamma^{-(k-1)}$ for $1 \le k \le m$. On the
+orthogonal direct sum $\mathcal{H}^{m} := \bigoplus_{i=0}^{m-1} \mathcal{H}$
+(equipped with the $\ell^2$ norm $\|v\|^2 = \sum_{i=0}^{m-1} \|v_i\|^2$), define
+the companion feedback operator $L \in \mathcal{B}(\mathcal{H}^m)$ by
+\begin{equation}
+  (L v)_0 = v_0 + \sum_{j=0}^{m-1} a_{j+1} \tilde{X} v_j, \qquad
+  (L v)_i = v_i - \gamma \tilde{X} v_{i-1} \quad (1 \le i \le m - 1).
+\end{equation}
+\end{definition}
+
+In block-matrix notation, $L = I_m \otimes I_{\mathcal{H}} - \tilde{A} \otimes \tilde{X}$, where
+\[
+\tilde{A} = \begin{pmatrix}
+  -a_1 & -a_2 & \cdots & -a_{m-1} & -a_m \\
+  \gamma & 0 & \cdots & 0 & 0 \\
+  0 & \gamma & \ddots & 0 & 0 \\
+  \vdots & \ddots & \ddots & \ddots & \vdots \\
+  0 & \cdots & 0 & \gamma & 0
+\end{pmatrix}.
+\]
+
+\subsection{Block Factorization and Norm Bounds}
+
+\begin{lemma}[Lower-Bidiagonal Shift Inverse]
+\label{lem:shift-inv}
+Define $T, T^{-1} \in \mathcal{B}(\mathcal{H}^m)$ by
+\[
+  (T v)_0 = v_0, \qquad (T v)_i = v_i - \gamma \tilde{X} v_{i-1} \quad (1 \le i \le m-1),
+\]
+and
+\[
+  (T^{-1} v)_i = \sum_{j=0}^{i} \gamma^{i-j} \tilde{X}^{i-j} v_j \quad (0 \le i \le m-1).
+\]
+Then $T T^{-1} = T^{-1} T = I_{\mathcal{H}^m}$, and
+\begin{equation}
+  \|T^{-1}\| \le \sum_{r=0}^{m-1} \gamma^r.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $i = 0$, $(T T^{-1} v)_0 = (T^{-1} v)_0 = v_0$. For $1 \le i \le m-1$,
+\[
+  (T T^{-1} v)_i
+  = \sum_{j=0}^{i} \gamma^{i-j} \tilde{X}^{i-j} v_j
+    - \gamma \tilde{X} \sum_{j=0}^{i-1} \gamma^{i-1-j} \tilde{X}^{i-1-j} v_j
+  = v_i.
+\]
+Similarly, for any $0 \le i \le m-1$,
+\[
+  (T^{-1} T v)_i
+  = \gamma^i \tilde{X}^i v_0 + \sum_{j=1}^{i} \gamma^{i-j} \tilde{X}^{i-j} (v_j - \gamma \tilde{X} v_{j-1})
+  = v_i
+\]
+by telescoping. For the norm bound, decompose $T^{-1} = \sum_{r=0}^{m-1} S^{(r)}$, where
+$(S^{(r)} v)_i = \gamma^r \tilde{X}^r v_{i-r}$ if $i \ge r$ and $0$ otherwise. Since
+$\|\tilde{X}\| \le 1$,
+\[
+  \|S^{(r)} v\|^2 = \sum_{i=r}^{m-1} \|\gamma^r \tilde{X}^r v_{i-r}\|^2
+  \le \gamma^{2r} \sum_{j=0}^{m-1-r} \|v_j\|^2
+  \le \gamma^{2r} \|v\|^2,
+\]
+so $\|S^{(r)}\| \le \gamma^r$. The triangle inequality yields
+$\|T^{-1}\| \le \sum_{r=0}^{m-1} \gamma^r$.
+\end{proof}
+
+\begin{lemma}[Exact Factorization $L = U T$]
+\label{lem:LU-factorization}
+For $1 \le j \le m - 1$, define $u_j \in \mathcal{B}(\mathcal{H})$ by
+\begin{equation}
+  u_j := \frac{1}{\gamma^j} \sum_{k=j+1}^{m} \tilde{q}_k \alpha^k \tilde{X}^{k-j},
+\end{equation}
+and define the block upper-triangular operator $U \in \mathcal{B}(\mathcal{H}^m)$ by
+\[
+  (U v)_0 = \tilde{q}(X) v_0 + \sum_{j=1}^{m-1} u_j v_j, \qquad
+  (U v)_i = v_i \quad (1 \le i \le m-1).
+\]
+Then $L = U T$.
+\end{lemma}
+
+\begin{proof}
+For $1 \le i \le m-1$, $(U T v)_i = (T v)_i = v_i - \gamma \tilde{X} v_{i-1} = (L v)_i$.
+For $i = 0$, note that $u_j = \sum_{k=j+1}^{m} a_k \gamma^{k-1-j} \tilde{X}^{k-j}$ and
+$\tilde{q}(X) = I_{\mathcal{H}} + \sum_{k=1}^{m} a_k \gamma^{k-1} \tilde{X}^k$. Substituting
+$(T v)_0 = v_0$ and $(T v)_j = v_j - \gamma \tilde{X} v_{j-1}$ for $j \ge 1$ gives
+\begin{align*}
+  (U T v)_0
+  &= v_0 + \sum_{k=1}^{m} a_k \gamma^{k-1} \tilde{X}^k v_0
+     + \sum_{j=1}^{m-1} u_j v_j - \sum_{j=1}^{m-1} u_j \gamma \tilde{X} v_{j-1} \\
+  &= v_0 + a_1 \tilde{X} v_0 + \sum_{j=1}^{m-1} (u_j - u_{j+1} \gamma \tilde{X}) v_j \\
+  &= v_0 + \sum_{j=0}^{m-1} a_{j+1} \tilde{X} v_j = (L v)_0,
+\end{align*}
+where we set $u_m := 0$ and used the identity $u_j - u_{j+1} \gamma \tilde{X} = a_{j+1} \tilde{X}$.
+\end{proof}
+
+\begin{lemma}[Upper-Triangular Inverse Norm]
+\label{lem:U-inv}
+Suppose $\tilde{q}(X)$ is invertible with $\|\tilde{q}(X)^{-1}\| \le \kappa_q$. Define
+$U^{-1} \in \mathcal{B}(\mathcal{H}^m)$ by
+\[
+  (U^{-1} v)_0 = \tilde{q}(X)^{-1}\!\left(v_0 - \sum_{j=1}^{m-1} u_j v_j\right), \qquad
+  (U^{-1} v)_i = v_i \quad (1 \le i \le m-1).
+\]
+Then $U U^{-1} = U^{-1} U = I_{\mathcal{H}^m}$. Moreover, setting
+\begin{equation}
+  \beta_j := \frac{1}{\gamma^j} \sum_{k=j+1}^{m} |\tilde{q}_k|\,\alpha^k \quad (1 \le j \le m-1),
+  \qquad
+  \beta := \sqrt{\sum_{j=1}^{m-1} \beta_j^2},
+\end{equation}
+we have
+\begin{equation}
+  \|U^{-1}\| \le \max(\kappa_q, 1)\,\frac{\beta + \sqrt{\beta^2 + 4}}{2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Direct substitution verifies $U U^{-1} = U^{-1} U = I_{\mathcal{H}^m}$.
+For any $v \in \mathcal{H}^m$, let $x := \|v_0\|$ and $y := \big(\sum_{j=1}^{m-1} \|v_j\|^2\big)^{1/2}$,
+so that $x^2 + y^2 = \|v\|^2$. Since $\|\tilde{X}\| \le 1$, the triangle inequality gives
+$\|u_j\| \le \beta_j$, and hence by Cauchy--Schwarz,
+\[
+  \left\|v_0 - \sum_{j=1}^{m-1} u_j v_j\right\|
+  \le x + \sum_{j=1}^{m-1} \beta_j \|v_j\|
+  \le x + \beta y.
+\]
+Therefore, letting $M := \max(\kappa_q, 1)$,
+\[
+  \|U^{-1} v\|^2
+  = \|(U^{-1} v)_0\|^2 + y^2
+  \le \kappa_q^2 (x + \beta y)^2 + y^2
+  \le M^2 \big((x + \beta y)^2 + y^2\big).
+\]
+Now set $s := \frac{\beta + \sqrt{\beta^2 + 4}}{2} \ge 1$. Then $s > 0$ satisfies $s^2 = \beta s + 1$,
+so $s^2 - 1 = \beta s$ and $s^2 - \beta^2 - 1 = \beta(s - \beta) = \beta / s$. Consequently,
+\[
+  s^2 (x^2 + y^2) - \big((x + \beta y)^2 + y^2\big)
+  = \beta s x^2 - 2 \beta x y + \frac{\beta}{s} y^2
+  = \frac{\beta}{s} (s x - y)^2 \ge 0.
+\]
+Thus $\|U^{-1} v\|^2 \le (M s)^2 (x^2 + y^2) = (M s \|v\|)^2$, which proves $\|U^{-1}\| \le M s$.
+\end{proof}
+
+\subsection{Main Theorem}
+
+\begin{theorem}[Companion Inverse-Norm Conversion Bound]
+\label{thm:companion-kappa-bound}
+Under Definition~\ref{def:companion-operator}, suppose $q(X)$ is invertible with
+$\|q(X)^{-1}\| \le \kappa$, and set $\kappa_q := |q_0|\,\kappa$. Then $L$ is invertible
+with inverse $L^{-1} = T^{-1} U^{-1}$, and:
+\begin{enumerate}
+  \item If $m = 1$, then $\|L^{-1}\| \le |q_0|\,\kappa$.
+  \item For any $m \ge 1$,
+  \begin{equation}
+    \|L^{-1}\| \le
+    \left(\sum_{r=0}^{m-1} \gamma^r\right)
+    \max(|q_0|\,\kappa,\; 1)\,
+    \frac{\beta + \sqrt{\beta^2 + 4}}{2},
+  \end{equation}
+  where $\beta = \sqrt{\sum_{j=1}^{m-1} \beta_j^2}$ and
+  $\beta_j = \gamma^{-j} \sum_{k=j+1}^{m} |q_k / q_0|\,\alpha^k$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $q(X) = q_0 \tilde{q}(X)$, we have $\|\tilde{q}(X)^{-1}\| = |q_0|\,\|q(X)^{-1}\| \le |q_0|\,\kappa = \kappa_q$.
+By Lemmas~\ref{lem:shift-inv}--\ref{lem:U-inv}, $L = U T$ is invertible with
+$L^{-1} = T^{-1} U^{-1}$. For $m = 1$, $(L v)_0 = \tilde{q}(X) v_0$, so
+$\|L^{-1}\| = \|\tilde{q}(X)^{-1}\| \le |q_0|\,\kappa$. For general $m \ge 1$,
+submultiplicativity gives $\|L^{-1}\| \le \|T^{-1}\| \|U^{-1}\|$, and applying
+Lemmas~\ref{lem:shift-inv} and~\ref{lem:U-inv} yields the stated bound.
+\end{proof}
+
+\begin{remark}[Hermitian Spectral Bound]
+When $X$ is Hermitian, $\tilde{X} = \alpha^{-1} X$ has spectrum $\sigma(\tilde{X}) \subseteq [-1, 1]$.
+By the spectral theorem, $L = I_m \otimes I_{\mathcal{H}} - \tilde{A} \otimes \tilde{X}$ is
+unitarily equivalent to $\bigoplus_{\lambda \in \sigma(\tilde{X})} (I_m - \lambda \tilde{A})$, so
+\[
+  \|L^{-1}\| = \max_{\lambda \in \sigma(\tilde{X})} \|(I_m - \lambda \tilde{A})^{-1}\|_2
+  \le \max_{\lambda \in [-1, 1]} \frac{1}{\sigma_{\min}(I_m - \lambda \tilde{A})},
+\]
+which is finite and tight whenever $q(x)$ has no roots on $[-\alpha, \alpha]$.
+\end{remark}
